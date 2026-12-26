@@ -268,8 +268,10 @@ public final class MonolithManager implements Listener {
             ConfigurationSection destinations = plugin.getConfig().getConfigurationSection(path(id) + ".destinos");
             if (!dest.isEmpty() && (destinations == null || !destinations.isConfigurationSection(dest))) { msg(sender, "§cEl destino de mantenimiento no existe."); return true; }
             if (destinations != null) {
-                for (String key : destinations.getKeys(false)) {
-                    plugin.getConfig().set(path(id) + ".destinos." + key + ".mantenimiento", !dest.isEmpty() && key.equals(dest));
+                if (dest.isEmpty()) {
+                    for (String key : destinations.getKeys(false)) plugin.getConfig().set(path(id) + ".destinos." + key + ".mantenimiento", false);
+                } else {
+                    plugin.getConfig().set(path(id) + ".destinos." + dest + ".mantenimiento", true);
                 }
             }
             plugin.saveConfig(); audit(sender, "mantenimiento " + id + "=" + (dest.isEmpty() ? "off" : dest));
@@ -662,7 +664,7 @@ public final class MonolithManager implements Listener {
         List<String> list = plugin.getConfig().getStringList(key); list.remove(value); list.add(0, value);
         while (list.size() > max) list.remove(list.size() - 1); plugin.getConfig().set(key, list);
     }
-    @EventHandler public void onDamage(EntityDamageByEntityEvent e) {
+    @EventHandler(ignoreCancelled = true) public void onDamage(EntityDamageByEntityEvent e) {
         long now = System.currentTimeMillis();
         if (e.getEntity() instanceof Player) lastCombat.put(e.getEntity().getUniqueId(), now);
         if (e.getDamager() instanceof Player) lastCombat.put(e.getDamager().getUniqueId(), now);
