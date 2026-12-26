@@ -93,4 +93,10 @@ public final class AetheriumNucleoDelLegado extends JavaPlugin {
         legado.setTabCompleter(this::completeLegacyCommand);
         getLogger().info("Núcleo del Legado habilitado. Sistema de monolitos listo.");
     }
+
+    @Override
+    public void onDisable() {
+        if (monoliths != null) monoliths.shutdown();
+        getLogger().info("Núcleo del Legado deshabilitado.");
+    }
 }
