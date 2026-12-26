@@ -9,6 +9,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -260,9 +265,15 @@ public final class MonolithManager implements Listener {
         if (op.equals("mantenimiento") && args.length >= 4) {
             String id = clean(args[2]); if (!exists(id)) { msg(sender, "§cMonolito inexistente."); return true; }
             String dest = args[3].equalsIgnoreCase("off") ? "" : clean(args[3]);
-            if (!dest.isEmpty() && !plugin.getConfig().isConfigurationSection(path(id) + ".destinos." + dest)) { msg(sender, "§cEl destino de mantenimiento no existe."); return true; }
-            plugin.getConfig().set(path(id) + ".mantenimiento", dest); plugin.saveConfig(); audit(sender, "mantenimiento " + id + "=" + dest);
-            msg(sender, dest.isEmpty() ? "§aModo mantenimiento desactivado." : "§aDestino de mantenimiento configurado."); return true;
+            ConfigurationSection destinations = plugin.getConfig().getConfigurationSection(path(id) + ".destinos");
+            if (!dest.isEmpty() && (destinations == null || !destinations.isConfigurationSection(dest))) { msg(sender, "§cEl destino de mantenimiento no existe."); return true; }
+            if (destinations != null) {
+                for (String key : destinations.getKeys(false)) {
+                    plugin.getConfig().set(path(id) + ".destinos." + key + ".mantenimiento", !dest.isEmpty() && key.equals(dest));
+                }
+            }
+            plugin.saveConfig(); audit(sender, "mantenimiento " + id + "=" + (dest.isEmpty() ? "off" : dest));
+            msg(sender, dest.isEmpty() ? "§aMantenimiento desactivado para todos los destinos." : "§aDestino " + dest + " marcado en mantenimiento; los demás siguen disponibles."); return true;
         }
         if (op.equals("stats") && args.length >= 3) {
             String id = clean(args[2]); if (!exists(id)) { msg(sender, "§cNo existe."); return true; }
@@ -287,7 +298,8 @@ public final class MonolithManager implements Listener {
             if (plugin.getConfig().isConfigurationSection(dp)) { msg(p, "§cEse destino ya existe."); return true; }
             plugin.getConfig().set(dp + ".nombre", String.join(" ", Arrays.copyOfRange(args, 6, args.length)));
             plugin.getConfig().set(dp + ".categoria", canonical); plugin.getConfig().set(dp + ".activo", true);
-            plugin.getConfig().set(dp + ".permiso", ""); plugin.getConfig().set(dp + ".peligroso", false); plugin.getConfig().set(dp + ".viajes", 0);
+            plugin.getConfig().set(dp + ".permiso", ""); plugin.getConfig().set(dp + ".peligroso", false);
+            plugin.getConfig().set(dp + ".mantenimiento", false); plugin.getConfig().set(dp + ".viajes", 0);
             saveLocation(dp, at); plugin.saveConfig(); audit(p, "agregar destino " + id + "/" + dest);
             msg(p, "§aDestino registrado en tu posición actual."); return true;
         }
@@ -420,7 +432,8 @@ public final class MonolithManager implements Listener {
             ConfigurationSection all = plugin.getConfig().getConfigurationSection(ROOT); if (all == null) return;
             for (String id : all.getKeys(false)) {
                 Location c = core(id);
-                if (c != null && c.getWorld().equals(p.getWorld()) && c.distanceSquared(p.getLocation()) <= 100) ambient(p, id, c);
+                if (c != null && plugin.getConfig().getBoolean(path(id) + ".activo", true)
+                        && c.getWorld().equals(p.getWorld()) && c.distanceSquared(p.getLocation()) <= 100) ambient(p, id, c);
             }
         }
     }
@@ -496,8 +509,7 @@ public final class MonolithManager implements Listener {
                 boolean active = plugin.getConfig().getBoolean(dp + ".activo", true);
                 String req = plugin.getConfig().getString(dp + ".permiso", "");
                 boolean allowed = req.isEmpty() || p.hasPermission(req);
-                String maintenance = plugin.getConfig().getString(path(id) + ".mantenimiento", "");
-                boolean maint = !maintenance.isEmpty() && !maintenance.equals(d);
+                boolean maint = plugin.getConfig().getBoolean(dp + ".mantenimiento", false);
                 Material icon = active && allowed && !maint ? Material.matchMaterial(plugin.getConfig().getString(dp + ".icono", "ENDER_PEARL")) : Material.BARRIER;
                 if (icon == null) icon = Material.ENDER_PEARL;
                 List<String> lore = new ArrayList<>();
@@ -559,8 +571,7 @@ public final class MonolithManager implements Listener {
                 if (!plugin.getConfig().getBoolean(dp + ".activo", true)) { msg(p, "§cEste destino está cerrado."); return; }
                 String permission = plugin.getConfig().getString(dp + ".permiso", "");
                 if (!permission.isEmpty() && !p.hasPermission(permission)) { msg(p, "§cNo cumples el requisito de acceso."); return; }
-                String maint = plugin.getConfig().getString(path(targetMonolith) + ".mantenimiento", "");
-                if (!maint.isEmpty() && !maint.equals(targetDest)) { msg(p, "§cEste monolito está en mantenimiento."); return; }
+                if (plugin.getConfig().getBoolean(dp + ".mantenimiento", false)) { msg(p, "§cEste destino está en mantenimiento."); return; }
                 openConfirm(p, targetMonolith, targetDest); return;
             case "confirm": beginTravel(p, h.monolith, id); return;
             case "favorites": openSaved(p, h.monolith, true); return;
@@ -603,8 +614,7 @@ public final class MonolithManager implements Listener {
         if (!plugin.getConfig().getBoolean(dp + ".activo", true)) { msg(p, "§cEste destino está cerrado."); return; }
         String permission = plugin.getConfig().getString(dp + ".permiso", "");
         if (!permission.isEmpty() && !p.hasPermission(permission)) { msg(p, "§cNo cumples el requisito de acceso."); return; }
-        String maintenance = plugin.getConfig().getString(path(id) + ".mantenimiento", "");
-        if (!maintenance.isEmpty() && !maintenance.equals(dest)) { msg(p, "§cEste monolito está en mantenimiento."); return; }
+        if (plugin.getConfig().getBoolean(dp + ".mantenimiento", false)) { msg(p, "§cEste destino está en mantenimiento."); return; }
         if (!safeLanding(target)) { msg(p, "§cEl destino no tiene suelo y espacio seguros."); return; }
         long now = System.currentTimeMillis();
         long cooldown = plugin.getConfig().getLong(path(id) + ".cooldown_segundos", 30) * 1000L;
@@ -626,8 +636,7 @@ public final class MonolithManager implements Listener {
                         || !safeLanding(target) || !plugin.getConfig().getBoolean(dp + ".activo", true)
                         || (!plugin.getConfig().getString(dp + ".permiso", "").isEmpty()
                         && !p.hasPermission(plugin.getConfig().getString(dp + ".permiso", "")))
-                        || (!plugin.getConfig().getString(path(id) + ".mantenimiento", "").isEmpty()
-                        && !plugin.getConfig().getString(path(id) + ".mantenimiento", "").equals(dest))
+                        || plugin.getConfig().getBoolean(dp + ".mantenimiento", false)
                         || System.currentTimeMillis() - lastCombat.getOrDefault(p.getUniqueId(), 0L)
                         < plugin.getConfig().getLong(path(id) + ".combate_segundos", 10) * 1000L) {
                     msg(p, "§cViaje cancelado: cambió tu estado, el acceso o la seguridad del destino."); cancel(); return;
@@ -665,16 +674,50 @@ public final class MonolithManager implements Listener {
     @EventHandler public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId(); inRange15.remove(id); inRange10.remove(id); lastLift.remove(id); travelStarted.remove(id);
     }
-    @EventHandler public void protectCore(BlockBreakEvent e) {
-        Location b = e.getBlock().getLocation(); ConfigurationSection all = plugin.getConfig().getConfigurationSection(ROOT);
-        if (all == null) return;
+    private boolean isRegisteredCore(Block block) {
+        ConfigurationSection all = plugin.getConfig().getConfigurationSection(ROOT);
+        if (all == null || block == null) return false;
+        Location b = block.getLocation();
         for (String id : all.getKeys(false)) {
-            Location c = core(id);
-            if (c != null && c.getWorld().equals(b.getWorld()) && c.getBlockX() == b.getBlockX() && c.getBlockY() == b.getBlockY() && c.getBlockZ() == b.getBlockZ()
-                    && !e.getPlayer().hasPermission("aetherium.legado.admin")) {
-                e.setCancelled(true); msg(e.getPlayer(), "§cEl núcleo del monolito está protegido."); return;
-            }
+            Location coreLocation = core(id);
+            if (coreLocation != null && coreLocation.getWorld().equals(b.getWorld())
+                    && coreLocation.getBlockX() == b.getBlockX() && coreLocation.getBlockY() == b.getBlockY()
+                    && coreLocation.getBlockZ() == b.getBlockZ()) return true;
         }
+        return false;
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void protectCore(BlockBreakEvent e) {
+        if (isRegisteredCore(e.getBlock()) && !e.getPlayer().hasPermission("aetherium.legado.admin")) {
+            e.setCancelled(true);
+            msg(e.getPlayer(), "§cEl núcleo del monolito está protegido.");
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void protectCoreFromBurn(BlockBurnEvent e) {
+        if (isRegisteredCore(e.getBlock())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void protectCoreFromBlockExplosion(BlockExplodeEvent e) {
+        e.blockList().removeIf(this::isRegisteredCore);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void protectCoreFromEntityExplosion(EntityExplodeEvent e) {
+        e.blockList().removeIf(this::isRegisteredCore);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void protectCoreFromPiston(BlockPistonExtendEvent e) {
+        if (e.getBlocks().stream().anyMatch(this::isRegisteredCore)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void protectCoreFromPistonRetract(BlockPistonRetractEvent e) {
+        if (e.getBlocks().stream().anyMatch(this::isRegisteredCore)) e.setCancelled(true);
     }
 
     private static final class MenuHolder implements InventoryHolder {
