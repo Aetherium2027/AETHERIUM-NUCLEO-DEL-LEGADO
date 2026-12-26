@@ -39,6 +39,7 @@ Todos los comandos de administración requieren `aetherium.legado.admin`. El com
 - `/legado monolito requisito <id> <destino> <permiso|ninguno>`
 - `/legado monolito peligro <id> <destino> <si/no>`
 - `/legado monolito mantenimiento <id> <destino|off>`
+- `/legado monolito verificar <id>` — revisa mundo, coordenadas, mismo mundo y aterrizaje seguro de cada destino.
 - `/legado monolito stats <id>`
 - `/legado monolito borrar <id>`
 
