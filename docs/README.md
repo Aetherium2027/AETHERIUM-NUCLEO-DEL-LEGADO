@@ -1,4 +1,4 @@
-# AETHERIUM — Núcleo del Legado 1.1.0
+# AETHERIUM — Núcleo del Legado 1.1.1
 
 Plugin independiente para Paper 1.21.4 y Java 21.
 
@@ -9,6 +9,8 @@ Plugin independiente para Paper 1.21.4 y Java 21.
 - Menú inicial con «Monolito / Núcleo del Legado» y «Legado del Jugador — Próximamente».
 - Afinidades: celestial, dracónica, abismal, natural y ancestral.
 - Aviso de proximidad, elevación configurable, categorías, favoritos, historial, confirmación, cooldown y protección contra viajes durante combate.
+- Mantenimiento independiente por destino: el destino marcado queda bloqueado y los demás permanecen disponibles; `off` quita el mantenimiento de todos los destinos del monolito.
+- Protección del bloque central registrado frente a rotura no autorizada, fuego, explosiones y movimiento por pistones.
 - La estructura física nunca se construye, elimina ni modifica por el plugin.
 
 ## Comandos
