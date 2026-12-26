@@ -138,6 +138,37 @@ public final class MonolithManager implements Listener {
             }
             return true;
         }
+
+        if (op.equals("verificar") && args.length >= 3) {
+            String id = clean(args[2]);
+            if (!exists(id)) { msg(sender, "§cNo existe ese monolito."); return true; }
+            Location monolithCore = core(id);
+            if (monolithCore == null) { msg(sender, "§cNo se puede verificar: el mundo del monolito no está cargado o no existe."); return true; }
+            ConfigurationSection destinations = plugin.getConfig().getConfigurationSection(path(id) + ".destinos");
+            if (destinations == null || destinations.getKeys(false).isEmpty()) {
+                msg(sender, "§eMonolito válido, pero todavía no tiene destinos.");
+                return true;
+            }
+            int valid = 0, invalid = 0;
+            msg(sender, "§6Verificación de §f" + name(id) + "§6:");
+            for (String dest : destinations.getKeys(false)) {
+                String dp = path(id) + ".destinos." + dest;
+                Location target = readLocation(dp);
+                String issue = null;
+                if (target == null) issue = "mundo del destino no cargado";
+                else if (!target.getWorld().equals(monolithCore.getWorld())) issue = "está en otro mundo";
+                else if (!safeLanding(target)) issue = "aterrizaje inseguro o fuera del borde del mundo";
+                if (issue == null) {
+                    valid++;
+                    msg(sender, "§a✓ §f" + dest + " §7— ubicación segura");
+                } else {
+                    invalid++;
+                    msg(sender, "§c✗ §f" + dest + " §7— " + issue);
+                }
+            }
+            msg(sender, "§eResultado: §a" + valid + " válidos §7/ §c" + invalid + " con problemas§e.");
+            return true;
+        }
         if (op.equals("crear") && args.length >= 5) {
             String id = clean(args[2]), a = args[3].toLowerCase(Locale.ROOT);
             if (id.isEmpty() || id.length() > 32) { msg(sender, "§cEl ID debe tener entre 1 y 32 caracteres: letras, números, guion o guion bajo."); return true; }
