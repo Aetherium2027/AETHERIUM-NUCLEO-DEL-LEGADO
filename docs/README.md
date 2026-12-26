@@ -13,7 +13,7 @@ Plugin independiente para Paper 1.21.4 y Java 21.
 
 ## Comandos
 
-Todos los comandos de administración requieren `aetherium.legado.admin`.
+Todos los comandos de administración requieren `aetherium.legado.admin`. El comando `/legado monolito ayuda` muestra la guía en el juego. El autocompletado con TAB sugiere subcomandos, afinidades, categorías, monolitos y destinos registrados.
 
 - `/legado monolito crear <id> <afinidad> <nombre...>`
 - `/legado monolito lista`
