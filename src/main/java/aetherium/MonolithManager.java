@@ -476,8 +476,18 @@ public final class MonolithManager implements Listener {
         Block feet = l.getBlock();
         Block head = l.clone().add(0, 1, 0).getBlock();
         Block floor = l.clone().add(0, -1, 0).getBlock();
-        return feet.isPassable() && head.isPassable() && floor.getType().isSolid() && !floor.isLiquid();
+        return feet.isPassable() && head.isPassable() && floor.getType().isSolid() && !floor.isLiquid()
+                && !isHazardous(feet) && !isHazardous(head) && !isHazardous(floor);
     }
+
+    private boolean isHazardous(Block block) {
+        Material type = block.getType();
+        return type == Material.CACTUS || type == Material.MAGMA_BLOCK || type == Material.FIRE
+                || type == Material.SOUL_FIRE || type == Material.CAMPFIRE || type == Material.SOUL_CAMPFIRE
+                || type == Material.SWEET_BERRY_BUSH || type == Material.WITHER_ROSE
+                || type == Material.POWDER_SNOW || type == Material.POINTED_DRIPSTONE;
+    }
+
     private boolean clearColumn(Location from, Location to) {
         if (from == null || to == null || from.getWorld() == null || !from.getWorld().equals(to.getWorld())) return false;
         if (!from.getWorld().getWorldBorder().isInside(to)) return false;
