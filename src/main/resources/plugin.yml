@@ -1,0 +1,14 @@
+name: AetheriumNucleoLegado
+version: 1.1.0
+main: aetherium.AetheriumNucleoDelLegado
+api-version: '1.21.4'
+author: AETHERIUM
+description: Núcleo del Legado: monolitos oficiales y viajes locales del lobby.
+commands:
+  legado:
+    description: Gestiona los Monolitos del Legado
+    usage: /legado monolito
+permissions:
+  aetherium.legado.admin:
+    description: Administra los Monolitos del Legado
+    default: op
