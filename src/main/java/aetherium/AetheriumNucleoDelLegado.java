@@ -22,7 +22,7 @@ public final class AetheriumNucleoDelLegado extends JavaPlugin {
         List<String> operations = Arrays.asList("ayuda", "lista", "crear", "borrar", "eliminar", "info", "destinos",
                 "estado", "reubicar", "nombre", "destino", "coords", "afinidad", "mensaje", "radio",
                 "elevacion", "cooldown", "combate", "descripcion", "icono", "requisito", "peligro",
-                "mantenimiento", "stats");
+                "mantenimiento", "stats", "verificar");
         if (args.length == 2) return matching(operations, args[1]);
 
         ConfigurationSection monoliths = getConfig().getConfigurationSection("monolitos");
@@ -30,7 +30,7 @@ public final class AetheriumNucleoDelLegado extends JavaPlugin {
         String op = args[1].toLowerCase(Locale.ROOT);
         if (args.length == 3 && Arrays.asList("borrar", "eliminar", "info", "destinos", "estado", "reubicar",
                 "nombre", "stats", "afinidad", "mensaje", "radio", "elevacion", "cooldown", "combate",
-                "destino", "coords", "descripcion", "icono", "requisito", "peligro", "mantenimiento").contains(op)) return matching(ids, args[2]);
+                "destino", "coords", "descripcion", "icono", "requisito", "peligro", "mantenimiento", "verificar").contains(op)) return matching(ids, args[2]);
 
         if (op.equals("crear") && args.length == 4)
             return matching(Arrays.asList("celestial", "draconica", "abismal", "natural", "ancestral"), args[3]);
