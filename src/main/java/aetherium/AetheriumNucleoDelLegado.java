@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import org.bukkit.command.Command;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -78,7 +78,7 @@ public final class AetheriumNucleoDelLegado extends JavaPlugin {
         saveDefaultConfig();
         monoliths = new MonolithManager(this);
         monoliths.start();
-        Command legado = Objects.requireNonNull(getCommand("legado"), "Command 'legado' missing from plugin.yml");
+        PluginCommand legado = Objects.requireNonNull(getCommand("legado"), "Command 'legado' missing from plugin.yml");
         legado.setExecutor((sender, command, label, args) -> {
             if (args.length == 0 || !args[0].equalsIgnoreCase("monolito")) {
                 sender.sendMessage("§6[AETHERIUM] §eUsa /legado monolito ayuda.");
