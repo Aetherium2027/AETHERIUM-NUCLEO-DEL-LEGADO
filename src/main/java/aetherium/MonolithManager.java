@@ -74,6 +74,8 @@ public final class MonolithManager implements Listener {
     boolean handleCommand(CommandSender sender, String[] args) {
         if (args.length < 2 || args[1].equalsIgnoreCase("ayuda")) {
             msg(sender, "§e/legado monolito crear <id> <afinidad> <nombre>");
+            msg(sender, "§e/legado monolito eliminar <id> (alias: borrar) | lista | info <id>");
+            msg(sender, "§e/legado monolito estado <id> activar|desactivar | reubicar <id> | nombre <id> <nombre>");
             msg(sender, "§e/legado monolito destino <id> agregar <destino> <categoria> <nombre>");
             msg(sender, "§e/legado monolito destino <id> borrar|activar|desactivar <destino>");
             msg(sender, "§e/legado monolito coords <id> <destino> | afinidad <id> <tipo> | mensaje <id> <texto>");
@@ -95,6 +97,37 @@ public final class MonolithManager implements Listener {
             return true;
         }
         Player p = (Player) sender;
+        if (op.equals("info") && args.length >= 3) {
+            String id = clean(args[2]);
+            if (!exists(id)) { msg(sender, "§cNo existe ese monolito."); return true; }
+            String base = path(id);
+            ConfigurationSection destinations = plugin.getConfig().getConfigurationSection(base + ".destinos");
+            Location at = core(id);
+            msg(sender, "§6Monolito: §f" + name(id) + " §7(" + id + ")");
+            msg(sender, "§7Afinidad: §f" + affinity(id) + " §7| Estado: "
+                    + (plugin.getConfig().getBoolean(base + ".activo", true) ? "§aActivo" : "§cDesactivado"));
+            msg(sender, "§7Ubicación: §f" + (at == null ? "mundo no cargado" : at.getWorld().getName()
+                    + " " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ()));
+            msg(sender, "§7Destinos: §f" + (destinations == null ? 0 : destinations.getKeys(false).size())
+                    + " §7| Viajes: §f" + plugin.getConfig().getInt(base + ".stats.viajes"));
+            msg(sender, "§7Radio: §f" + plugin.getConfig().getInt(base + ".radio_mensaje", 15)
+                    + " §7| Elevación: §f" + (plugin.getConfig().getBoolean(base + ".elevacion_habilitada", true) ? "sí" : "no")
+                    + " §7(" + plugin.getConfig().getInt(base + ".elevacion_altura", 25) + " bloques)");
+            return true;
+        }
+        if (op.equals("destinos") && args.length >= 3) {
+            String id = clean(args[2]);
+            if (!exists(id)) { msg(sender, "§cNo existe ese monolito."); return true; }
+            ConfigurationSection destinations = plugin.getConfig().getConfigurationSection(path(id) + ".destinos");
+            if (destinations == null || destinations.getKeys(false).isEmpty()) { msg(sender, "§eEste monolito todavía no tiene destinos."); return true; }
+            msg(sender, "§6Destinos de §f" + name(id) + "§6:");
+            for (String dest : destinations.getKeys(false)) {
+                String dp = path(id) + ".destinos." + dest;
+                msg(sender, "§7- §f" + dest + " §8| " + plugin.getConfig().getString(dp + ".categoria", "Sin categoría")
+                        + " §8| " + (plugin.getConfig().getBoolean(dp + ".activo", true) ? "§aActivo" : "§cCerrado"));
+            }
+            return true;
+        }
         if (op.equals("crear") && args.length >= 5) {
             String id = clean(args[2]), a = args[3].toLowerCase(Locale.ROOT);
             if (!AFFINITIES.contains(a)) { msg(sender, "§cAfinidades: celestial, draconica, abismal, natural, ancestral."); return true; }
@@ -106,6 +139,7 @@ public final class MonolithManager implements Listener {
             plugin.getConfig().set(base + "x", b.getX()); plugin.getConfig().set(base + "y", b.getY()); plugin.getConfig().set(base + "z", b.getZ());
             plugin.getConfig().set(base + "nombre", String.join(" ", Arrays.copyOfRange(args, 4, args.length)));
             plugin.getConfig().set(base + "afinidad", a);
+            plugin.getConfig().set(base + "activo", true);
             plugin.getConfig().set(base + "radio_mensaje", 15);
             plugin.getConfig().set(base + "radio_elevacion", 10);
             plugin.getConfig().set(base + "elevacion_habilitada", true);
@@ -119,10 +153,45 @@ public final class MonolithManager implements Listener {
             msg(sender, "§aMonolito §e" + name(id) + "§a registrado en el bloque seleccionado.");
             return true;
         }
-        if (op.equals("borrar") && args.length >= 3) {
+        if ((op.equals("borrar") || op.equals("eliminar")) && args.length >= 3) {
             String id = clean(args[2]); if (!exists(id)) { msg(sender, "§cNo existe."); return true; }
             plugin.getConfig().set(path(id), null); plugin.saveConfig(); audit(sender, "borrar monolito " + id);
             msg(sender, "§aRegistro eliminado. La estructura física no se modifica."); return true;
+        }
+        if (op.equals("estado") && args.length >= 4) {
+            String id = clean(args[2]), state = args[3].toLowerCase(Locale.ROOT);
+            if (!exists(id) || !(state.equals("activar") || state.equals("desactivar"))) {
+                msg(sender, "§cUso: /legado monolito estado <id> activar|desactivar"); return true;
+            }
+            boolean active = state.equals("activar");
+            plugin.getConfig().set(path(id) + ".activo", active);
+            plugin.saveConfig(); audit(sender, "estado monolito " + id + "=" + active);
+            msg(sender, active ? "§aMonolito activado." : "§cMonolito desactivado.");
+            return true;
+        }
+        if (op.equals("reubicar") && args.length >= 3) {
+            String id = clean(args[2]);
+            if (!exists(id)) { msg(sender, "§cNo existe ese monolito."); return true; }
+            Block block = p.getTargetBlockExact(8);
+            if (block == null || block.getType().isAir()) { msg(sender, "§cMira el nuevo bloque central a un máximo de 8 bloques."); return true; }
+            String base = path(id) + ".";
+            plugin.getConfig().set(base + "world", block.getWorld().getName());
+            plugin.getConfig().set(base + "x", block.getX());
+            plugin.getConfig().set(base + "y", block.getY());
+            plugin.getConfig().set(base + "z", block.getZ());
+            plugin.saveConfig(); audit(sender, "reubicar monolito " + id);
+            msg(sender, "§aUbicación del monolito actualizada. No se modificó ningún bloque.");
+            return true;
+        }
+        if (op.equals("nombre") && args.length >= 4) {
+            String id = clean(args[2]);
+            if (!exists(id)) { msg(sender, "§cNo existe ese monolito."); return true; }
+            String newName = String.join(" ", Arrays.copyOfRange(args, 3, args.length)).trim();
+            if (newName.isEmpty()) { msg(sender, "§cEl nombre no puede quedar vacío."); return true; }
+            plugin.getConfig().set(path(id) + ".nombre", newName);
+            plugin.saveConfig(); audit(sender, "renombrar monolito " + id);
+            msg(sender, "§aNombre actualizado a §f" + newName + "§a.");
+            return true;
         }
         if (op.equals("afinidad") && args.length >= 4) {
             String id = clean(args[2]), a = args[3].toLowerCase(Locale.ROOT);
@@ -216,7 +285,7 @@ public final class MonolithManager implements Listener {
             saveLocation(dp, at); plugin.saveConfig(); audit(p, "agregar destino " + id + "/" + dest);
             msg(p, "§aDestino registrado en tu posición actual."); return true;
         }
-        if (action.equals("borrar")) {
+        if (action.equals("borrar") || action.equals("eliminar")) {
             if (!plugin.getConfig().isConfigurationSection(dp)) { msg(p, "§cNo existe."); return true; }
             plugin.getConfig().set(dp, null); plugin.saveConfig(); audit(p, "borrar destino " + id + "/" + dest); msg(p, "§aDestino eliminado."); return true;
         }
@@ -249,7 +318,7 @@ public final class MonolithManager implements Listener {
         if (all == null) return;
         for (String id : all.getKeys(false)) {
             Location c = core(id);
-            if (c != null && c.getWorld().equals(clicked.getWorld()) && c.getBlockX() == clicked.getBlockX()
+            if (c != null && plugin.getConfig().getBoolean(path(id) + ".activo", true) && c.getWorld().equals(clicked.getWorld()) && c.getBlockX() == clicked.getBlockX()
                     && c.getBlockY() == clicked.getBlockY() && c.getBlockZ() == clicked.getBlockZ()) {
                 e.setCancelled(true); openRoot(e.getPlayer(), id); return;
             }
@@ -266,7 +335,7 @@ public final class MonolithManager implements Listener {
         Set<String> was15 = inRange15.computeIfAbsent(p.getUniqueId(), k -> new HashSet<>());
         Set<String> was10 = inRange10.computeIfAbsent(p.getUniqueId(), k -> new HashSet<>());
         for (String id : all.getKeys(false)) {
-            Location c = core(id); if (c == null || !c.getWorld().equals(e.getTo().getWorld())) { was15.remove(id); was10.remove(id); continue; }
+            Location c = core(id); if (c == null || !plugin.getConfig().getBoolean(path(id) + ".activo", true) || !c.getWorld().equals(e.getTo().getWorld())) { was15.remove(id); was10.remove(id); continue; }
             double d2 = c.distanceSquared(e.getTo());
             double r15 = plugin.getConfig().getDouble(path(id) + ".radio_mensaje", 15);
             if (d2 <= r15 * r15) {
@@ -520,7 +589,8 @@ public final class MonolithManager implements Listener {
     private void beginTravel(Player p, String id, String dest) {
         String dp = path(id) + ".destinos." + dest;
         Location target = readLocation(dp), origin = p.getLocation();
-        if (!exists(id) || !plugin.getConfig().isConfigurationSection(dp)
+        if (!exists(id) || !plugin.getConfig().getBoolean(path(id) + ".activo", true)
+                || !plugin.getConfig().isConfigurationSection(dp)
                 || target == null || core(id) == null || !target.getWorld().equals(core(id).getWorld())) {
             msg(p, "§cDestino inválido: los monolitos solo viajan dentro de su mismo mundo."); return;
         }
@@ -542,7 +612,7 @@ public final class MonolithManager implements Listener {
             @Override public void run() {
                 Location currentTarget = readLocation(dp);
                 Location currentCore = core(id);
-                if (!p.isOnline() || !exists(id) || !plugin.getConfig().isConfigurationSection(dp)
+                if (!p.isOnline() || !exists(id) || !plugin.getConfig().getBoolean(path(id) + ".activo", true) || !plugin.getConfig().isConfigurationSection(dp)
                         || currentTarget == null || currentCore == null
                         || !currentTarget.getWorld().equals(currentCore.getWorld())
                         || !currentTarget.equals(target)
