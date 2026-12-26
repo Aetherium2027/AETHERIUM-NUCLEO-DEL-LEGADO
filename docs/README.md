@@ -10,7 +10,8 @@ Plugin independiente para Paper 1.21.4 y Java 21.
 - Afinidades: celestial, dracónica, abismal, natural y ancestral.
 - Aviso de proximidad, elevación configurable, categorías, favoritos, historial, confirmación, cooldown y protección contra viajes durante combate.
 - Mantenimiento independiente por destino: puedes marcar varios destinos y solo esos quedan bloqueados; los demás permanecen disponibles. `off` quita el mantenimiento de todos los destinos del monolito.
-- Protección del bloque central registrado frente a rotura no autorizada, fuego, explosiones y movimiento por pistones.\n- Bloqueo de viajes simultáneos por jugador, con cancelación segura si el jugador se desconecta o cambia su estado.\n- Elevación vertical alineada con la posición del jugador: valida la columna completa y la plataforma superior, cancela ante movimiento externo, vuelo, montura u obstáculos, y evita tareas duplicadas.\n- Limpieza del estado temporal al apagar el plugin.
+- Protección del bloque central registrado frente a rotura no autorizada, fuego, explosiones y movimiento por pistones.\n- Bloqueo de viajes simultáneos por jugador, con cancelación segura si el jugador se desconecta o cambia su estado.\n- Elevación vertical alineada con la posición del jugador: valida la columna completa y la plataforma superior, cancela ante movimiento externo, vuelo, montura u obstáculos, y evita tareas duplicadas.
+- Los aterrizajes rechazan superficies peligrosas como cactus, magma, fuego, hogueras, bayas dulces, rosas del wither, nieve en polvo y estalactitas.\n- Limpieza del estado temporal al apagar el plugin.
 - La estructura física nunca se construye, elimina ni modifica por el plugin.
 
 ## Comandos
