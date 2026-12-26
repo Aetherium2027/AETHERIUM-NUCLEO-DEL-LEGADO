@@ -40,6 +40,8 @@ public final class MonolithManager implements Listener {
     private final Map<UUID, Long> lastCombat = new HashMap<>();
     private final Map<UUID, Long> lastLift = new HashMap<>();
     private final Map<UUID, Long> travelStarted = new HashMap<>();
+    private final Set<UUID> activeTravels = new HashSet<>();
+    private final Set<UUID> activeLifts = new HashSet<>();
     private final NamespacedKey actionKey;
     private final NamespacedKey idKey;
 
@@ -52,6 +54,15 @@ public final class MonolithManager implements Listener {
     void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::ambientEffects, 20L, 20L);
+    }
+
+    void shutdown() {
+        activeTravels.clear();
+        activeLifts.clear();
+        travelStarted.clear();
+        inRange15.clear();
+        inRange10.clear();
+        lastLift.clear();
     }
 
     private String path(String id) { return ROOT + "." + id; }
@@ -404,33 +415,53 @@ public final class MonolithManager implements Listener {
     }
 
     private void elevate(Player p, String id, Location c) {
+        UUID playerId = p.getUniqueId();
         long now = System.currentTimeMillis();
-        if (now - lastLift.getOrDefault(p.getUniqueId(), 0L) < 60000L || p.isInsideVehicle() || p.isGliding() || p.isFlying()) return;
+        if (activeLifts.contains(playerId) || now - lastLift.getOrDefault(playerId, 0L) < 60000L
+                || p.isInsideVehicle() || p.isGliding() || p.isFlying()) return;
+
         int height = Math.max(5, Math.min(40, plugin.getConfig().getInt(path(id) + ".elevacion_altura", 25)));
-        Location target = c.clone().add(0.5, height, 0.5);
-        if (!safeLanding(target) || !clearColumn(p.getLocation(), target)) {
-            p.sendMessage(PREFIX + "§7El ascensor mágico está temporalmente bloqueado: no hay un aterrizaje seguro a " + height + " bloques.");
+        Location start = p.getLocation().clone();
+        Location target = start.clone();
+        target.setY(c.getY() + height);
+        if (target.getY() <= start.getY()) return;
+        if (!safeLanding(target) || !clearColumn(start, target)) {
+            p.sendMessage(PREFIX + "§7El ascensor mágico está temporalmente bloqueado: no hay una columna y plataforma seguras a " + height + " bloques.");
             return;
         }
-        final double totalHeight = target.getY() - p.getLocation().getY();
-        if (totalHeight <= 0) return;
-        lastLift.put(p.getUniqueId(), now);
+
+        final double totalHeight = target.getY() - start.getY();
+        activeLifts.add(playerId);
+        lastLift.put(playerId, now);
         p.sendMessage(PREFIX + "§dEl núcleo te eleva mediante su energía...");
         new BukkitRunnable() {
             double moved = 0;
+            private void stopLift() { activeLifts.remove(playerId); cancel(); }
             @Override public void run() {
-                if (!p.isOnline() || !p.getWorld().equals(c.getWorld()) || moved >= totalHeight) { cancel(); return; }
-                double step = Math.min(0.5, totalHeight - moved);
-                Location next = p.getLocation().add(0, step, 0);
-                if (!next.getBlock().isPassable() || !next.clone().add(0, 1, 0).getBlock().isPassable()) {
-                    p.sendMessage(PREFIX + "§cLa elevación se detuvo por un obstáculo."); cancel(); return;
+                if (!p.isOnline() || !p.getWorld().equals(start.getWorld()) || p.isInsideVehicle()
+                        || p.isGliding() || p.isFlying()
+                        || Math.abs(p.getLocation().getX() - start.getX()) > 0.15
+                        || Math.abs(p.getLocation().getZ() - start.getZ()) > 0.15
+                        || Math.abs(p.getLocation().getY() - (start.getY() + moved)) > 1.0
+                        || !safeLanding(target)) {
+                    if (p.isOnline()) p.sendMessage(PREFIX + "§cLa elevación fue cancelada porque cambió tu posición o la zona dejó de ser segura.");
+                    stopLift(); return;
                 }
-                if (!p.teleport(next)) { cancel(); return; }
+                if (moved >= totalHeight) { stopLift(); return; }
+                double step = Math.min(0.5, totalHeight - moved);
+                Location next = p.getLocation().clone().add(0, step, 0);
+                if (!next.getBlock().isPassable() || !next.clone().add(0, 1, 0).getBlock().isPassable()) {
+                    p.sendMessage(PREFIX + "§cLa elevación se detuvo por un obstáculo."); stopLift(); return;
+                }
+                if (!p.teleport(next)) { stopLift(); return; }
                 moved += step;
                 p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 0.2, 0), 3, 0.25, 0.2, 0.25, 0.01);
                 if (moved >= totalHeight) {
-                    Location land = target.clone(); land.setYaw(p.getLocation().getYaw()); land.setPitch(p.getLocation().getPitch());
-                    p.teleport(land); p.sendMessage(PREFIX + "§aHas alcanzado la plataforma superior."); cancel();
+                    Location land = target.clone();
+                    land.setYaw(p.getLocation().getYaw()); land.setPitch(p.getLocation().getPitch());
+                    if (safeLanding(land) && p.teleport(land)) p.sendMessage(PREFIX + "§aHas alcanzado la plataforma superior.");
+                    else p.sendMessage(PREFIX + "§cNo se pudo completar el aterrizaje; la elevación se detuvo.");
+                    stopLift();
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
@@ -649,13 +680,16 @@ public final class MonolithManager implements Listener {
         if (!permission.isEmpty() && !p.hasPermission(permission)) { msg(p, "§cNo cumples el requisito de acceso."); return; }
         if (plugin.getConfig().getBoolean(dp + ".mantenimiento", false)) { msg(p, "§cEste destino está en mantenimiento."); return; }
         if (!safeLanding(target)) { msg(p, "§cEl destino no tiene suelo y espacio seguros."); return; }
+        UUID playerId = p.getUniqueId();
+        if (activeTravels.contains(playerId)) { msg(p, "§cYa tienes un viaje en preparación."); return; }
         long now = System.currentTimeMillis();
         long cooldown = plugin.getConfig().getLong(path(id) + ".cooldown_segundos", 30) * 1000L;
         if (now - lastTravel.getOrDefault(p.getUniqueId(), 0L) < cooldown) { msg(p, "§cDebes esperar antes de volver a viajar."); return; }
         long combat = plugin.getConfig().getLong(path(id) + ".combate_segundos", 10) * 1000L;
         if (now - lastCombat.getOrDefault(p.getUniqueId(), 0L) < combat) { msg(p, "§cNo puedes viajar mientras estás en combate."); return; }
         p.closeInventory(); msg(p, "§ePreparando el viaje. No te muevas durante 3 segundos...");
-        travelStarted.put(p.getUniqueId(), now);
+        activeTravels.add(playerId);
+        travelStarted.put(playerId, now);
         new BukkitRunnable() {
             int ticks = 60;
             @Override public void run() {
@@ -672,10 +706,11 @@ public final class MonolithManager implements Listener {
                         || plugin.getConfig().getBoolean(dp + ".mantenimiento", false)
                         || System.currentTimeMillis() - lastCombat.getOrDefault(p.getUniqueId(), 0L)
                         < plugin.getConfig().getLong(path(id) + ".combate_segundos", 10) * 1000L) {
-                    msg(p, "§cViaje cancelado: cambió tu estado, el acceso o la seguridad del destino."); cancel(); return;
+                    if (p.isOnline()) msg(p, "§cViaje cancelado: cambió tu estado, el acceso o la seguridad del destino.");
+                    activeTravels.remove(playerId); travelStarted.remove(playerId); cancel(); return;
                 }
                 if (--ticks <= 0) {
-                    if (!p.teleport(target)) { msg(p, "§cNo se pudo completar el viaje."); cancel(); return; }
+                    if (!p.teleport(target)) { msg(p, "§cNo se pudo completar el viaje."); activeTravels.remove(playerId); travelStarted.remove(playerId); cancel(); return; }
                     lastTravel.put(p.getUniqueId(), System.currentTimeMillis());
                     plugin.getConfig().set(path(id) + ".stats.viajes", plugin.getConfig().getInt(path(id) + ".stats.viajes") + 1);
                     plugin.getConfig().set(dp + ".viajes", plugin.getConfig().getInt(dp + ".viajes") + 1);
@@ -686,7 +721,7 @@ public final class MonolithManager implements Listener {
                     p.getWorld().spawnParticle(particle(affinity(id)), p.getLocation(), 35, 0.5, 0.8, 0.5, 0.08);
                     p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.1f);
                     msg(p, "§aHas viajado a §e" + plugin.getConfig().getString(dp + ".nombre", dest) + "§a.");
-                    cancel();
+                    activeTravels.remove(playerId); travelStarted.remove(playerId); cancel();
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
@@ -705,7 +740,8 @@ public final class MonolithManager implements Listener {
         }
     }
     @EventHandler public void onQuit(PlayerQuitEvent e) {
-        UUID id = e.getPlayer().getUniqueId(); inRange15.remove(id); inRange10.remove(id); lastLift.remove(id); travelStarted.remove(id);
+        UUID id = e.getPlayer().getUniqueId(); inRange15.remove(id); inRange10.remove(id); lastLift.remove(id);
+        activeTravels.remove(id); activeLifts.remove(id); travelStarted.remove(id);
     }
     private boolean isRegisteredCore(Block block) {
         ConfigurationSection all = plugin.getConfig().getConfigurationSection(ROOT);
