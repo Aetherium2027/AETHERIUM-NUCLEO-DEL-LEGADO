@@ -21,5 +21,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: AETHERIUM-NUCLEO-DEL-LEGADO-1.1.1
+          name: AETHERIUM-NUCLEO-DEL-LEGADO-1.1.2
           path: build/libs/*.jar
