@@ -156,7 +156,8 @@ public final class MonolithManager implements Listener {
         if (op.equals("coords") && args.length >= 4) {
             String id = clean(args[2]), dest = clean(args[3]); String dp = path(id) + ".destinos." + dest;
             if (!exists(id) || !plugin.getConfig().isConfigurationSection(dp)) { msg(sender, "§cMonolito o destino inexistente."); return true; }
-            Location at = p.getLocation(); if (!at.getWorld().equals(core(id).getWorld())) { msg(sender, "§cEl destino debe estar en el mismo mundo que el monolito."); return true; }
+            Location at = p.getLocation(); Location monolithCore = core(id);
+            if (monolithCore == null || !at.getWorld().equals(monolithCore.getWorld())) { msg(sender, "§cEl destino debe estar en el mismo mundo que el monolito."); return true; }
             saveLocation(dp, at); plugin.saveConfig(); audit(sender, "coords " + id + "/" + dest); msg(sender, "§aCoordenadas actualizadas con tu posición."); return true;
         }
         if ((op.equals("descripcion") || op.equals("icono")) && args.length >= (op.equals("descripcion") ? 5 : 5)) {
@@ -274,10 +275,10 @@ public final class MonolithManager implements Listener {
                     playActivation(p, id, c);
                 }
             } else was15.remove(id);
-            if (d2 <= 100.0) {
+            double liftRadius = Math.max(1.0, plugin.getConfig().getDouble(path(id) + ".radio_elevacion", 10));
+            if (d2 <= liftRadius * liftRadius) {
                 if (was10.add(id) && plugin.getConfig().getBoolean(path(id) + ".elevacion_habilitada", true)) elevate(p, id, c);
             } else was10.remove(id);
-            if (d2 <= 100.0) ambient(p, id, c);
         }
     }
 
@@ -315,14 +316,23 @@ public final class MonolithManager implements Listener {
     }
 
     private boolean safeLanding(Location l) {
-        return l.getWorld() != null && l.getBlock().isPassable() && l.clone().add(0, 1, 0).getBlock().isPassable()
-                && l.clone().add(0, -1, 0).getBlock().getType().isSolid()
-                && !l.clone().add(0, -1, 0).getBlock().isLiquid();
+        if (l == null || l.getWorld() == null) return false;
+        World world = l.getWorld();
+        int y = l.getBlockY();
+        if (y <= world.getMinHeight() || y + 1 >= world.getMaxHeight()) return false;
+        if (!world.getWorldBorder().isInside(l)) return false;
+        Block feet = l.getBlock();
+        Block head = l.clone().add(0, 1, 0).getBlock();
+        Block floor = l.clone().add(0, -1, 0).getBlock();
+        return feet.isPassable() && head.isPassable() && floor.getType().isSolid() && !floor.isLiquid();
     }
     private boolean clearColumn(Location from, Location to) {
-        if (!from.getWorld().equals(to.getWorld())) return false;
-        double y = Math.min(from.getY(), to.getY());
-        for (double check = y; check <= Math.max(from.getY(), to.getY()) + 1; check += 0.5) {
+        if (from == null || to == null || from.getWorld() == null || !from.getWorld().equals(to.getWorld())) return false;
+        if (!from.getWorld().getWorldBorder().isInside(to)) return false;
+        double low = Math.min(from.getY(), to.getY());
+        double high = Math.max(from.getY(), to.getY()) + 1.8;
+        if (low <= from.getWorld().getMinHeight() || high >= from.getWorld().getMaxHeight()) return false;
+        for (double check = low; check <= high; check += 0.5) {
             Location at = from.clone(); at.setY(check);
             if (!at.getBlock().isPassable() || !at.clone().add(0, 1, 0).getBlock().isPassable()) return false;
         }
@@ -429,7 +439,9 @@ public final class MonolithManager implements Listener {
         inv.setItem(45, item(Material.ARROW, "§eVolver", Collections.emptyList(), "back", id));
         inv.setItem(49, item(Material.PAPER, "§7Página " + (page + 1), Collections.singletonList("§7Usa las flechas para navegar"), "none", id));
         if (page > 0) inv.setItem(48, item(Material.SPECTRAL_ARROW, "§eAnterior", Collections.emptyList(), "prev", id));
-        inv.setItem(50, item(Material.SPECTRAL_ARROW, "§eSiguiente", Collections.emptyList(), "next", id));
+        int totalPages = ds == null ? 1 : Math.max(1, (int) Math.ceil(ds.getKeys(false).stream()
+                .filter(candidate -> plugin.getConfig().getString(path(id) + ".destinos." + candidate + ".categoria", "").equalsIgnoreCase(category)).count() / 45.0));
+        if (page + 1 < totalPages) inv.setItem(50, item(Material.SPECTRAL_ARROW, "§eSiguiente", Collections.emptyList(), "next", id));
         p.openInventory(inv);
     }
     private void openConfirm(Player p, String id, String dest) {
@@ -439,6 +451,11 @@ public final class MonolithManager implements Listener {
         inv.setItem(15, item(Material.RED_CONCRETE, "§cCancelar", Collections.emptyList(), "back", id));
         if (plugin.getConfig().getBoolean(dp + ".peligroso", false)) inv.setItem(13, item(Material.TNT, "§cZona peligrosa", Collections.singletonList("§7El viaje puede ser arriesgado."), "warning", dest));
         p.openInventory(inv);
+    }
+
+    @EventHandler
+    public void onMenuDrag(InventoryDragEvent e) {
+        if (e.getView().getTopInventory().getHolder() instanceof MenuHolder) e.setCancelled(true);
     }
 
     @EventHandler
@@ -494,7 +511,7 @@ public final class MonolithManager implements Listener {
             String dp = path(bits[0]) + ".destinos." + bits[1];
             if (!plugin.getConfig().isConfigurationSection(dp)) continue;
             inv.setItem(slot++, item(Material.ENDER_PEARL, "§b" + plugin.getConfig().getString(dp + ".nombre", bits[1]),
-                    Collections.singletonList("§7" + bits[0] + " / " + bits[1]), "destination", bits[1]));
+                    Collections.singletonList("§7" + bits[0] + " / " + bits[1]), "destination", entry));
             if (slot >= 45) break;
         }
         inv.setItem(49, item(Material.ARROW, "§eVolver", Collections.emptyList(), "back", id)); p.openInventory(inv);
@@ -502,7 +519,15 @@ public final class MonolithManager implements Listener {
     private void beginTravel(Player p, String id, String dest) {
         String dp = path(id) + ".destinos." + dest;
         Location target = readLocation(dp), origin = p.getLocation();
-        if (target == null || core(id) == null || !target.getWorld().equals(core(id).getWorld())) { msg(p, "§cDestino inválido: los monolitos solo viajan dentro de su mismo mundo."); return; }
+        if (!exists(id) || !plugin.getConfig().isConfigurationSection(dp)
+                || target == null || core(id) == null || !target.getWorld().equals(core(id).getWorld())) {
+            msg(p, "§cDestino inválido: los monolitos solo viajan dentro de su mismo mundo."); return;
+        }
+        if (!plugin.getConfig().getBoolean(dp + ".activo", true)) { msg(p, "§cEste destino está cerrado."); return; }
+        String permission = plugin.getConfig().getString(dp + ".permiso", "");
+        if (!permission.isEmpty() && !p.hasPermission(permission)) { msg(p, "§cNo cumples el requisito de acceso."); return; }
+        String maintenance = plugin.getConfig().getString(path(id) + ".mantenimiento", "");
+        if (!maintenance.isEmpty() && !maintenance.equals(dest)) { msg(p, "§cEste monolito está en mantenimiento."); return; }
         if (!safeLanding(target)) { msg(p, "§cEl destino no tiene suelo y espacio seguros."); return; }
         long now = System.currentTimeMillis();
         long cooldown = plugin.getConfig().getLong(path(id) + ".cooldown_segundos", 30) * 1000L;
@@ -539,8 +564,13 @@ public final class MonolithManager implements Listener {
         while (list.size() > max) list.remove(list.size() - 1); plugin.getConfig().set(key, list);
     }
     @EventHandler public void onDamage(EntityDamageByEntityEvent e) {
-        if (e.getEntity() instanceof Player) lastCombat.put(e.getEntity().getUniqueId(), System.currentTimeMillis());
-        if (e.getDamager() instanceof Player) lastCombat.put(e.getDamager().getUniqueId(), System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        if (e.getEntity() instanceof Player) lastCombat.put(e.getEntity().getUniqueId(), now);
+        if (e.getDamager() instanceof Player) lastCombat.put(e.getDamager().getUniqueId(), now);
+        if (e.getDamager() instanceof org.bukkit.entity.Projectile) {
+            Object shooter = ((org.bukkit.entity.Projectile) e.getDamager()).getShooter();
+            if (shooter instanceof Player) lastCombat.put(((Player) shooter).getUniqueId(), now);
+        }
     }
     @EventHandler public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId(); inRange15.remove(id); inRange10.remove(id); lastLift.remove(id); travelStarted.remove(id);
