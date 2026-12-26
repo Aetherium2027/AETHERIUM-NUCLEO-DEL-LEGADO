@@ -83,7 +83,12 @@ public final class MonolithManager implements Listener {
             msg(sender, "§e/legado monolito cooldown <id> <segundos> | combate <id> <segundos>");
             msg(sender, "§e/legado monolito requisito <id> <destino> <permiso|ninguno>");
             msg(sender, "§e/legado monolito peligro <id> <destino> <si/no> | mantenimiento <id> <destino|off>");
-            msg(sender, "§e/legado monolito stats <id> | borrar <id>");
+            msg(sender, "§e/legado monolito destinos <id> | stats <id>");
+            msg(sender, "§e/legado monolito coords <id> <destino> | descripcion <id> <destino> <texto>");
+            msg(sender, "§e/legado monolito icono <id> <destino> <MATERIAL> | requisito <id> <destino> <permiso|ninguno>");
+            msg(sender, "§e/legado monolito peligro <id> <destino> <si|no> | mantenimiento <id> <destino|off>");
+            msg(sender, "§e/legado monolito radio <id> <bloques> | elevacion <id> <si|no> [altura]");
+            msg(sender, "§e/legado monolito cooldown <id> <segundos> | combate <id> <segundos>");
             return true;
         }
         String op = args[1].toLowerCase(Locale.ROOT);
@@ -130,6 +135,7 @@ public final class MonolithManager implements Listener {
         }
         if (op.equals("crear") && args.length >= 5) {
             String id = clean(args[2]), a = args[3].toLowerCase(Locale.ROOT);
+            if (id.isEmpty() || id.length() > 32) { msg(sender, "§cEl ID debe tener entre 1 y 32 caracteres: letras, números, guion o guion bajo."); return true; }
             if (!AFFINITIES.contains(a)) { msg(sender, "§cAfinidades: celestial, draconica, abismal, natural, ancestral."); return true; }
             if (exists(id)) { msg(sender, "§cYa existe ese monolito."); return true; }
             Block b = p.getTargetBlockExact(8);
