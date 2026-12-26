@@ -1,0 +1,45 @@
+# AETHERIUM — Núcleo del Legado 1.1.0
+
+Plugin independiente para Paper 1.21.4 y Java 21.
+
+## Alcance inicial
+
+- Monolitos oficiales colocados físicamente por administración.
+- Destinos locales del mismo mundo del monolito; no sustituye AETHERIUM-WORLDS ni permite viajes entre mundos.
+- Menú inicial con «Monolito / Núcleo del Legado» y «Legado del Jugador — Próximamente».
+- Afinidades: celestial, dracónica, abismal, natural y ancestral.
+- Aviso de proximidad, elevación configurable, categorías, favoritos, historial, confirmación, cooldown y protección contra viajes durante combate.
+- La estructura física nunca se construye, elimina ni modifica por el plugin.
+
+## Comandos
+
+Todos los comandos de administración requieren `aetherium.legado.admin`.
+
+- `/legado monolito crear <id> <afinidad> <nombre...>`
+- `/legado monolito lista`
+- `/legado monolito destino <id> agregar <destino> <categoria> <nombre...>`
+- `/legado monolito destino <id> activar|desactivar|borrar <destino>`
+- `/legado monolito coords <id> <destino>`
+- `/legado monolito afinidad <id> <tipo>`
+- `/legado monolito mensaje <id> <texto...>`
+- `/legado monolito radio <id> <bloques>`
+- `/legado monolito elevacion <id> <si/no> [altura]`
+- `/legado monolito cooldown <id> <segundos>`
+- `/legado monolito combate <id> <segundos>`
+- `/legado monolito descripcion <id> <destino> <texto...>`
+- `/legado monolito icono <id> <destino> <MATERIAL>`
+- `/legado monolito requisito <id> <destino> <permiso|ninguno>`
+- `/legado monolito peligro <id> <destino> <si/no>`
+- `/legado monolito mantenimiento <id> <destino|off>`
+- `/legado monolito stats <id>`
+- `/legado monolito borrar <id>`
+
+Categorías: Lobby, Mundos, Mazmorras, Eventos, Zonas_especiales.
+
+## Compilación
+
+Java 21, Gradle 8.10.2 y Paper API 1.21.4. La compilación CI no sustituye las pruebas reales en un servidor de prueba.
+
+## Validación pendiente
+
+Auditar comportamiento de elevación y colisiones, cancelación del viaje, destinos peligrosos, inventarios, permisos, zonas protegidas y compatibilidad con plugins externos de combate antes de instalar en producción.
