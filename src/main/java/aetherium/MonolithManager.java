@@ -438,7 +438,7 @@ public final class MonolithManager implements Listener {
             double moved = 0;
             private void stopLift() { activeLifts.remove(playerId); cancel(); }
             @Override public void run() {
-                if (!p.isOnline() || !p.getWorld().equals(start.getWorld()) || p.isInsideVehicle()
+                if (!p.isOnline() || !activeLifts.contains(playerId) || !p.getWorld().equals(start.getWorld()) || p.isInsideVehicle()
                         || p.isGliding() || p.isFlying()
                         || Math.abs(p.getLocation().getX() - start.getX()) > 0.15
                         || Math.abs(p.getLocation().getZ() - start.getZ()) > 0.15
@@ -695,7 +695,7 @@ public final class MonolithManager implements Listener {
             @Override public void run() {
                 Location currentTarget = readLocation(dp);
                 Location currentCore = core(id);
-                if (!p.isOnline() || !exists(id) || !plugin.getConfig().getBoolean(path(id) + ".activo", true) || !plugin.getConfig().isConfigurationSection(dp)
+                if (!p.isOnline() || !activeTravels.contains(playerId) || !exists(id) || !plugin.getConfig().getBoolean(path(id) + ".activo", true) || !plugin.getConfig().isConfigurationSection(dp)
                         || currentTarget == null || currentCore == null
                         || !currentTarget.getWorld().equals(currentCore.getWorld())
                         || !currentTarget.equals(target)
