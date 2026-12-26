@@ -88,7 +88,7 @@ public final class MonolithManager implements Listener {
             msg(sender, "§e/legado monolito cooldown <id> <segundos> | combate <id> <segundos>");
             msg(sender, "§e/legado monolito requisito <id> <destino> <permiso|ninguno>");
             msg(sender, "§e/legado monolito peligro <id> <destino> <si/no> | mantenimiento <id> <destino|off>");
-            msg(sender, "§e/legado monolito destinos <id> | stats <id>");
+            msg(sender, "§e/legado monolito destinos <id> | verificar <id> | stats <id>");
             msg(sender, "§e/legado monolito coords <id> <destino> | descripcion <id> <destino> <texto>");
             msg(sender, "§e/legado monolito icono <id> <destino> <MATERIAL> | requisito <id> <destino> <permiso|ninguno>");
             msg(sender, "§e/legado monolito peligro <id> <destino> <si|no> | mantenimiento <id> <destino|off>");
