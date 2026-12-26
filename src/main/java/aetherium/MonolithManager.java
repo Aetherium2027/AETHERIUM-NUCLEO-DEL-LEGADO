@@ -242,7 +242,8 @@ public final class MonolithManager implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onCoreInteract(PlayerInteractEvent e) {
-        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND
+                || e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         Location clicked = e.getClickedBlock().getLocation();
         ConfigurationSection all = plugin.getConfig().getConfigurationSection(ROOT);
         if (all == null) return;
@@ -539,8 +540,15 @@ public final class MonolithManager implements Listener {
         new BukkitRunnable() {
             int ticks = 60;
             @Override public void run() {
-                if (!p.isOnline() || !p.getWorld().equals(origin.getWorld()) || p.getLocation().distanceSquared(origin) > 0.5 || !safeLanding(target)) {
-                    msg(p, "§cViaje cancelado: te moviste o el destino dejó de ser seguro."); cancel(); return;
+                if (!p.isOnline() || !p.getWorld().equals(origin.getWorld()) || p.getLocation().distanceSquared(origin) > 0.5
+                        || !safeLanding(target) || !plugin.getConfig().getBoolean(dp + ".activo", true)
+                        || (!plugin.getConfig().getString(dp + ".permiso", "").isEmpty()
+                        && !p.hasPermission(plugin.getConfig().getString(dp + ".permiso", "")))
+                        || (!plugin.getConfig().getString(path(id) + ".mantenimiento", "").isEmpty()
+                        && !plugin.getConfig().getString(path(id) + ".mantenimiento", "").equals(dest))
+                        || System.currentTimeMillis() - lastCombat.getOrDefault(p.getUniqueId(), 0L)
+                        < plugin.getConfig().getLong(path(id) + ".combate_segundos", 10) * 1000L) {
+                    msg(p, "§cViaje cancelado: cambió tu estado, el acceso o la seguridad del destino."); cancel(); return;
                 }
                 if (--ticks <= 0) {
                     if (!p.teleport(target)) { msg(p, "§cNo se pudo completar el viaje."); cancel(); return; }
