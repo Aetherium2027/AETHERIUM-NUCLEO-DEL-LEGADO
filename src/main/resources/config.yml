@@ -1,0 +1,6 @@
+# Configuración del Núcleo del Legado
+# Los monolitos y destinos se registran con comandos. Las estructuras físicas nunca se modifican.
+monolitos: {}
+favoritos: {}
+historial: {}
+auditoria_monolitos: []
