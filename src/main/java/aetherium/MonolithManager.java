@@ -72,7 +72,7 @@ public final class MonolithManager implements Listener {
     }
 
     boolean handleCommand(CommandSender sender, String[] args) {
-        if (args.length < 2) {
+        if (args.length < 2 || args[1].equalsIgnoreCase("ayuda")) {
             msg(sender, "§e/legado monolito crear <id> <afinidad> <nombre>");
             msg(sender, "§e/legado monolito destino <id> agregar <destino> <categoria> <nombre>");
             msg(sender, "§e/legado monolito destino <id> borrar|activar|desactivar <destino>");
