@@ -15,10 +15,16 @@ Plugin independiente para Paper 1.21.4 y Java 21.
 
 Todos los comandos de administración requieren `aetherium.legado.admin`. El comando `/legado monolito ayuda` muestra la guía en el juego. El autocompletado con TAB sugiere subcomandos, afinidades, categorías, monolitos y destinos registrados.
 
-- `/legado monolito crear <id> <afinidad> <nombre...>`
-- `/legado monolito lista`
+- `/legado monolito crear <id> <afinidad> <nombre...>` — registra el bloque que estás mirando; no construye ni modifica estructuras.
+- `/legado monolito borrar <id>` o `eliminar <id>` — elimina únicamente el registro del monolito.
+- `/legado monolito lista` — muestra los IDs registrados.
+- `/legado monolito info <id>` — muestra afinidad, estado, ubicación, destinos, viajes y configuración básica.
+- `/legado monolito destinos <id>` — lista destinos, categoría y estado.
+- `/legado monolito estado <id> activar|desactivar` — habilita o suspende el monolito sin borrar sus datos.
+- `/legado monolito reubicar <id>` — cambia el bloque central al bloque que estás mirando.
+- `/legado monolito nombre <id> <nombre...>` — cambia el nombre visible.
 - `/legado monolito destino <id> agregar <destino> <categoria> <nombre...>`
-- `/legado monolito destino <id> activar|desactivar|borrar <destino>`
+- `/legado monolito destino <id> activar|desactivar|borrar|eliminar <destino>`
 - `/legado monolito coords <id> <destino>`
 - `/legado monolito afinidad <id> <tipo>`
 - `/legado monolito mensaje <id> <texto...>`
