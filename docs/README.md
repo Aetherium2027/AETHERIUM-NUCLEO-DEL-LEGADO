@@ -1,4 +1,4 @@
-# AETHERIUM — Núcleo del Legado 1.1.1
+# AETHERIUM — Núcleo del Legado 1.1.2
 
 Plugin independiente para Paper 1.21.4 y Java 21.
 
@@ -10,7 +10,7 @@ Plugin independiente para Paper 1.21.4 y Java 21.
 - Afinidades: celestial, dracónica, abismal, natural y ancestral.
 - Aviso de proximidad, elevación configurable, categorías, favoritos, historial, confirmación, cooldown y protección contra viajes durante combate.
 - Mantenimiento independiente por destino: puedes marcar varios destinos y solo esos quedan bloqueados; los demás permanecen disponibles. `off` quita el mantenimiento de todos los destinos del monolito.
-- Protección del bloque central registrado frente a rotura no autorizada, fuego, explosiones y movimiento por pistones.
+- Protección del bloque central registrado frente a rotura no autorizada, fuego, explosiones y movimiento por pistones.\n- Bloqueo de viajes simultáneos por jugador, con cancelación segura si el jugador se desconecta o cambia su estado.\n- Elevación vertical alineada con la posición del jugador: valida la columna completa y la plataforma superior, cancela ante movimiento externo, vuelo, montura u obstáculos, y evita tareas duplicadas.\n- Limpieza del estado temporal al apagar el plugin.
 - La estructura física nunca se construye, elimina ni modifica por el plugin.
 
 ## Comandos
