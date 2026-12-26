@@ -540,7 +540,13 @@ public final class MonolithManager implements Listener {
         new BukkitRunnable() {
             int ticks = 60;
             @Override public void run() {
-                if (!p.isOnline() || !p.getWorld().equals(origin.getWorld()) || p.getLocation().distanceSquared(origin) > 0.5
+                Location currentTarget = readLocation(dp);
+                Location currentCore = core(id);
+                if (!p.isOnline() || !exists(id) || !plugin.getConfig().isConfigurationSection(dp)
+                        || currentTarget == null || currentCore == null
+                        || !currentTarget.getWorld().equals(currentCore.getWorld())
+                        || !currentTarget.equals(target)
+                        || !p.getWorld().equals(origin.getWorld()) || p.getLocation().distanceSquared(origin) > 0.5
                         || !safeLanding(target) || !plugin.getConfig().getBoolean(dp + ".activo", true)
                         || (!plugin.getConfig().getString(dp + ".permiso", "").isEmpty()
                         && !p.hasPermission(plugin.getConfig().getString(dp + ".permiso", "")))
